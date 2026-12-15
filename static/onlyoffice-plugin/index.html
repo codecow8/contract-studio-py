@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>合同变量库</title>
+  <script type="text/javascript" src="https://onlyoffice.github.io/sdkjs-plugins/v1/plugins.js"></script>
+  <script type="text/javascript" src="https://onlyoffice.github.io/sdkjs-plugins/v1/plugins-ui.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; padding: 10px; background: #fff; color: #0f172a; font-size: 12px; }
+    .tip { background: #eff6ff; color: #1e40af; padding: 7px 8px; border-radius: 6px; margin-bottom: 10px; line-height: 1.45; }
+    .group { margin-bottom: 12px; }
+    .group-title { font-weight: 700; color: #475569; margin-bottom: 6px; font-size: 11.5px; display: flex; align-items: center; gap: 5px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot-scalar { background: #2563eb; }
+    .dot-list { background: #16a34a; }
+    .dot-formula { background: #9333ea; }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 5px; padding: 4px 8px; cursor: pointer; font-size: 11.5px; text-align: left; }
+    .chip.scalar { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+    .chip.list { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+    .chip.formula { background: #faf5ff; border-color: #e9d5ff; color: #6b21a8; }
+    .chip:hover { filter: brightness(0.95); }
+    .custom-row { display: flex; gap: 5px; margin-top: 6px; }
+    .custom-row input { flex: 1; padding: 5px 7px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; }
+    .custom-row button { padding: 5px 10px; background: #2563eb; color: #fff; border: none; border-radius: 5px; cursor: pointer; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="tip">
+    将光标放到文档或表格中，点击变量直接插入。<br/>
+    <strong>表格循环</strong>：在表格第 1 个空行依次插入绿色子表字段，生成时自动按数据库行数循环展开！
+  </div>
+  <div id="groups"></div>
+  <div class="group">
+    <div class="group-title">自定义变量 / 公式</div>
+    <div class="custom-row">
+      <input id="customInput" placeholder="如 hospital 或 =SUM(sales_tasks.q1)" />
+      <button id="btnCustom">插入</button>
+    </div>
+  </div>
+  <script>
+    const GROUPS = [
+      {
+        title: '主表字段（单值）',
+        cls: 'scalar',
+        dot: 'dot-scalar',
+        items: [
+          ['经销商名称', '${client_name}'],
+          ['合同编号', '${contract_code}'],
+          ['注册地址', '${registry_address}'],
+          ['联系人', '${legal_representative}'],
+          ['联系电话', '${legal_representative_phone}'],
+          ['电子邮箱', '${email}'],
+          ['签订年', '${year}'], ['签订月', '${month}'], ['签订日', '${day}'],
+          ['甲方签字(图)', '${@pins_sign}'], ['乙方签字(图)', '${@dealer_sign}'],
+        ]
+      },
+      {
+        title: '子表循环：销售任务表 (sales_tasks)',
+        cls: 'list',
+        dot: 'dot-list',
+        items: [
+          ['医院名称', '${sales_tasks.hospital_name}'],
+          ['第一季度任务', '${sales_tasks.q1}'],
+          ['第二季度任务', '${sales_tasks.q2}'],
+          ['第三季度任务', '${sales_tasks.q3}'],
+          ['第四季度任务', '${sales_tasks.q4}'],
+          ['年度任务(字段)', '${sales_tasks.annual}'],
+        ]
+      },
+      {
+        title: '子表循环：产品报价明细 (items)',
+        cls: 'list',
+        dot: 'dot-list',
+        items: [
+          ['产品编码', '${items.code}'],
+          ['产品名称', '${items.name}'],
+          ['规格型号', '${items.spec}'],
+          ['单价', '${items.price}'],
+          ['数量', '${items.qty}'],
+          ['小计', '${items.amount}'],
+        ]
+      },
+      {
+        title: '自动公式（行内计算 & 整列汇总）',
+        cls: 'formula',
+        dot: 'dot-formula',
+        items: [
+          ['行内：年度任务(Q1+Q2+Q3+Q4)', '${=sales_tasks.q1 + sales_tasks.q2 + sales_tasks.q3 + sales_tasks.q4}'],
+          ['汇总：Q1总任务', '${=SUM(sales_tasks.q1)}'],
+          ['汇总：Q2总任务', '${=SUM(sales_tasks.q2)}'],
+          ['汇总：Q3总任务', '${=SUM(sales_tasks.q3)}'],
+          ['汇总：Q4总任务', '${=SUM(sales_tasks.q4)}'],
+          ['汇总：年度总任务', '${=SUM(sales_tasks.q1 + sales_tasks.q2 + sales_tasks.q3 + sales_tasks.q4)}'],
+          ['汇总：医院家数', '${=COUNT(sales_tasks)}'],
+          ['行内：单价×数量', '${=items.price * items.qty}'],
+          ['汇总：总金额大写', '${=RMB_UPPER(SUM(items.price * items.qty))}'],
+        ]
+      }
+    ];
+
+    function insertText(token) {
+      if (window.Asc && window.Asc.plugin) {
+        window.Asc.plugin.executeMethod('PasteText', [token]);
+      }
+    }
+
+    const container = document.getElementById('groups');
+    container.innerHTML = GROUPS.map(g => `
+      <div class="group">
+        <div class="group-title"><span class="dot ${g.dot}"></span>${g.title}</div>
+        <div class="chips">
+          ${g.items.map(([label, tok]) => `<button class="chip ${g.cls}" data-token="${tok}" title="${tok}">${label}</button>`).join('')}
+        </div>
+      </div>
+    `).join('');
+
+    container.querySelectorAll('.chip').forEach(btn => {
+      btn.addEventListener('click', () => insertText(btn.dataset.token));
+    });
+
+    document.getElementById('btnCustom').addEventListener('click', () => {
+      const v = document.getElementById('customInput').value.trim().replace(/^\$\{|\}$/g, '');
+      if (!v) return;
+      insertText('${' + v + '}');
+      document.getElementById('customInput').value = '';
+    });
+
+    if (window.Asc && window.Asc.plugin) {
+      window.Asc.plugin.init = function() {};
+      window.Asc.plugin.button = function() { this.executeCommand('close', ''); };
+    }
+  </script>
+</body>
+</html>

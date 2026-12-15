@@ -1,0 +1,23 @@
+{
+  "name": "合同变量库",
+  "nameLocale": {
+    "zh": "合同变量库"
+  },
+  "guid": "asc.{9DC93BDB-B576-4847-9D7A-9F516244C1A1}",
+  "version": "1.0.0",
+  "variations": [
+    {
+      "description": "点击即可在光标处插入合同动态变量占位符",
+      "url": "index.html",
+      "icons": ["icon.svg"],
+      "isViewer": false,
+      "EditorsSupport": ["word", "cell"],
+      "isVisual": true,
+      "isModal": false,
+      "isInsideMode": true,
+      "initDataType": "none",
+      "initData": "",
+      "buttons": []
+    }
+  ]
+}

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>合同模板高保真在线编辑与动态生成工作台 (Python + ONLYOFFICE)</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">PY</div>
+      <div>
+        <div class="brand-title">合同模板高保真工作台 <span class="stack-pill">Python + ONLYOFFICE 社区版</span></div>
+        <div class="brand-sub">Word/Excel 100% 像素级高保真编辑 · 插件光标插入 ${var} · docxtpl 高清签章注入</div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <span class="status-pill" id="ooStatusPill">⏳ 检测 ONLYOFFICE 中...</span>
+      <label class="checkbox-inline" title="将 Word 中文文档网格 + 1.5 倍行距换算为等效磅值，避免 ONLYOFFICE 页数偏少">
+        <input type="checkbox" id="calibrateGridCheckbox" checked />
+        自动校准网格行距
+      </label>
+      <label class="btn btn-primary" for="fileInput">
+        <span>+ 上传 Word / Excel</span>
+        <input type="file" id="fileInput" accept=".docx,.xlsx" hidden />
+      </label>
+      <button class="btn btn-ghost" id="btnLoadContract">加载示例合同 (.docx)</button>
+      <button class="btn btn-ghost" id="btnLoadAnnex3">加载附件三循环示例 (.docx)</button>
+      <button class="btn btn-ghost" id="btnLoadExcel">加载示例报价单 (.xlsx)</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- 中央大舞台：ONLYOFFICE 高保真编辑器 -->
+    <section class="panel panel-editor">
+      <div class="editor-toolbar">
+        <div class="file-meta">
+          <span class="file-type-tag" id="fileTypeTag">未加载</span>
+          <span class="file-name" id="currentFileName">请上传你的 .docx 合同或 .xlsx 表格</span>
+        </div>
+
+        <div class="mode-tabs">
+          <button class="tab-btn active" id="tabTemplateEdit">模板高保真编辑</button>
+          <button class="tab-btn" id="tabResultView" disabled>生成成品高保真预览</button>
+        </div>
+
+        <div class="editor-actions">
+          <button class="btn btn-sm btn-ghost" id="btnRefreshVars" disabled title="在 ONLYOFFICE 中按 Cmd+S/Ctrl+S 保存后，点此重新扫描新增变量">
+            🔄 同步最新变量
+          </button>
+          <a class="btn btn-sm btn-ghost hidden" id="btnDownloadCurrent" download>下载当前文件</a>
+          <a class="btn btn-sm btn-primary hidden" id="btnExportPdf" download>📄 导出高保真 PDF</a>
+        </div>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="dropzone" id="dropzone">
+          <div class="dropzone-icon">📑</div>
+          <div class="dropzone-title">拖拽你的原版 38 页 .docx 合同或 .xlsx 表格到这里</div>
+          <div class="dropzone-desc">
+            中文多级序号、自动目录、页眉 Logo、下划线与复杂表格 <strong>100% 像素级高保真</strong>；<br/>
+            在编辑器顶部 <strong>「插件 → 合同变量库」</strong> 可直接点击在光标处插入 <code>${var}</code>。
+          </div>
+          <div class="dropzone-btns">
+            <button class="btn btn-primary" id="btnQuickContract">一键体验：脊髓电刺激经销合同 (.docx)</button>
+            <button class="btn btn-ghost" id="btnQuickExcel">一键体验：产品供应价格表 (.xlsx)</button>
+          </div>
+        </div>
+
+        <div id="ooHost" class="oo-host hidden">
+          <div id="onlyofficeEditor"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右侧栏：变量库与动态数据填充 -->
+    <aside class="panel panel-right">
+      <div class="panel-header">
+        <h3>动态变量与数据生成</h3>
+        <button class="btn btn-xs btn-ghost" id="btnFillDemoData">填充测试数据</button>
+      </div>
+
+      <div class="panel-body">
+        <div class="tip-box">
+          <strong>如何插入新变量：</strong><br/>
+          1. 在左侧 ONLYOFFICE 顶部切到 <strong>「插件 → 合同变量库」</strong> 点击直接插入光标处；<br/>
+          2. 或点下方变量芯片自动复制，在文档中 <code>Cmd/Ctrl+V</code> 粘贴，按 <code>Cmd/Ctrl+S</code> 保存后点「🔄 同步最新变量」。
+        </div>
+
+        <div class="section-label-row">
+          <span class="section-label">快捷复制常用变量</span>
+          <span class="badge" id="varCountBadge">0 个已识别</span>
+        </div>
+        <div class="quick-vars" id="quickVars"></div>
+
+        <div class="section-label" style="margin-top: 14px;">当前文档变量表单（填写动态数据）</div>
+        <div id="dynamicFormContainer" class="form-container empty-hint">
+          加载文档后将自动识别所有 ${var} 并生成表单
+        </div>
+
+        <div id="excelItemsSection" class="excel-items-section hidden">
+          <div id="excelItemsList" class="items-cards"></div>
+        </div>
+      </div>
+
+      <div class="panel-footer">
+        <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">
+          <label class="checkbox-inline" title="数据未填满原表格空行时，自动删除多余空行不挤到下一页">
+            <input type="checkbox" id="absorbEmptyRowsCheckbox" checked />
+            吸收下方空行（未填满时不挤压下方）
+          </label>
+          <label class="checkbox-inline" title="循环数据跨页时，每一页顶部自动重复表头且单行不断行">
+            <input type="checkbox" id="repeatTableHeaderCheckbox" checked />
+            跨页自动重复表头（超页保留表头）
+          </label>
+          <label class="checkbox-inline" title="下方落款/周期说明始终吸附在最后一页的最底部，不被分页切割">
+            <input type="checkbox" id="keepFooterTogetherCheckbox" checked />
+            落款始终吸底到末页最下方（防切割）
+          </label>
+          <label class="checkbox-inline">
+            <input type="checkbox" id="keepUnmatchedCheckbox" checked />
+            未填变量保留原占位符（便于核对）
+          </label>
+        </div>
+        <button class="btn btn-primary btn-block" id="btnGenerate" disabled>
+          ⚡ 动态生成文档并高保真预览
+        </button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 签名画板弹窗 -->
+  <div class="modal-backdrop hidden" id="signModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h4 id="signModalTitle">手写签名 / 模拟印章</h4>
+        <button class="btn btn-xs btn-ghost" id="btnCloseSignModal">关闭</button>
+      </div>
+      <div class="modal-body">
+        <canvas id="signCanvas" width="420" height="160"></canvas>
+        <div class="sign-tools">
+          <button class="btn btn-sm btn-ghost" id="btnClearSign">清空画布</button>
+          <button class="btn btn-sm btn-ghost" id="btnStampSign">一键生成模拟签字</button>
+          <button class="btn btn-sm btn-primary" id="btnConfirmSign">确认使用该签名</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

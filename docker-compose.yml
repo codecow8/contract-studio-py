@@ -1,0 +1,17 @@
+services:
+  onlyoffice-docs:
+    image: onlyoffice/documentserver:latest
+    container_name: contract-onlyoffice
+    ports:
+      - "8088:80"
+    environment:
+      - JWT_ENABLED=false
+      - ALLOW_PRIVATE_IP_ADDRESS=true
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # 自动挂载内置「合同变量库」插件
+      - ./static/onlyoffice-plugin:/var/www/onlyoffice/documentserver/sdkjs-plugins/contract-vars
+      # 可选：放入中文字体（宋体/黑体/等线/微软雅黑/仿宋/楷体）后执行一次字体重建即可保持 100% 分页一致
+      - ./fonts:/usr/share/fonts/custom
+    restart: unless-stopped
